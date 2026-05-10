@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="ku">
+
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Kurdish Game Pro 🎮</title>
+
+<style>
+:root{
+  --bg1:#4f46e5;
+  --bg2:#06b6d4;
+  --card:#fff;
+  --text:#000;
+}
+
+body.dark{
+  --bg1:#0f172a;
+  --bg2:#111827;
+  --card:#1f2937;
+  --text:#fff;
+}
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:sans-serif;
+}
+
+body{
+  background:linear-gradient(135deg,var(--bg1),var(--bg2));
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  padding:15px;
+  color:var(--text);
+}
+
+.page{
+  width:100%;
+  max-width:1000px;
+  background:var(--card);
+  border-radius:20px;
+  padding:15px;
+}
+
+.header{
+  display:flex;
+  justify-content:space-between;
+  border-bottom:2px solid #1e3a8a;
+  padding-bottom:10px;
+}
+
+.title{
+  border:none;
+  background:transparent;
+  font-size:18px;
+  font-weight:bold;
+  width:60%;
+  color:var(--text);
+}
+
+.meta{
+  display:flex;
+  gap:10px;
+  font-size:14px;
+}
+
+.turn{
+  text-align:center;
+  margin:10px 0;
+  font-weight:bold;
+}
+
+.columns{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:15px;
+}
+
+.team{
+  background:#f1f5f9;
+  padding:12px;
+  border-radius:15px;
+}
+
+.team-name{
+  width:100%;
+  padding:12px;
+  text-align:center;
+  border-radius:12px;
+  border:2px solid #1e3a8a;
+  margin-bottom:10px;
+}
+
+.item{
+  display:flex;
+  gap:8px;
+  margin-bottom:8px;
+  align-items:center;
+}
+
+.num{ width:30px;font-weight:bold; }
+
+.input{
+  flex:1;
+  height:50px;
+  text-align:center;
+  font-size:22px;
+  border:2px solid #1e3a8a;
+  border-radius:10px;
+}
+
+.input:disabled{
+  background:#d1d5db;
+}
+
+.summary{
+  margin-top:15px;
+  display:grid;
+  grid-template-columns:1fr;
+  gap:10px;
+}
+
+.box,.diff{
+  padding:15px;
+  border-radius:12px;
+  text-align:center;
+}
+
+.box{ background:#1e3a8a;color:white; }
+.diff{ background:#111827;color:white; }
+
+.big{ font-size:28px;font-weight:bold; }
+
+.buttons{
+  margin-top:10px;
+  display:flex;
+  gap:10px;
+}
+
+button{
+  flex:1;
+  padding:12px;
+  border:none;
+  border-radius:12px;
+  background:#1e3a8a;
+  color:white;
+  font-size:15px;
+}
+
+.reset{ background:#dc2626; }
+.theme{ background:#111827; }
+
+#winner{
+  text-align:center;
+  margin-top:10px;
+  font-size:20px;
+  font-weight:bold;
+  color:#16a34a;
+}
+
+@media(min-width:768px){
+  .columns{ grid-template-columns:1fr 1fr; }
+  .summary{ grid-template-columns:1fr 1fr 1fr; }
+}
+</style>
+
+</head>
+
+<body>
+
+<!-- 🔊 SOUNDS -->
+<audio id="win1" src="https://www.soundjay.com/human/sounds/applause-8.mp3"></audio>
+<audio id="win2" src="https://www.soundjay.com/misc/sounds/bell-ringing-05.mp3"></audio>
+<audio id="win3" src="https://www.soundjay.com/misc/sounds/party-horn-01.mp3"></audio>
+
+<div class="page">
+
+<div class="header">
+<input class="title" id="game-title" value="Kurdish Game 🎮">
+<div class="meta">
+<span id="date"></span>
+<span id="timer">00:00</span>
+</div>
+</div>
+
+<div class="turn" id="turn">Game Ready 🎮</div>
+
+<!-- 🔊 ENABLE SOUND -->
+<button onclick="enableSound()" style="width:100%;margin-bottom:10px;">
+🔊 Enable Sound
+</button>
+
+<div class="columns">
+
+<div class="team">
+<input class="team-name" id="t1name" placeholder="Team 1">
+<div id="team1"></div>
+</div>
+
+<div class="team">
+<input class="team-name" id="t2name" placeholder="Team 2">
+<div id="team2"></div>
+</div>
+
+</div>
+
+<div class="summary">
+
+<div class="box">
+<h3 id="n1">Team 1</h3>
+<div id="t1" class="big">0</div>
+</div>
+
+<div class="diff">
+<h3>Difference</h3>
+<div id="diff" class="big">0</div>
+</div>
+
+<div class="box">
+<h3 id="n2">Team 2</h3>
+<div id="t2" class="big">0</div>
+</div>
+
+</div>
+
+<div id="winner"></div>
+
+<div class="buttons">
+<button onclick="save()">Save</button>
+<button class="reset" onclick="resetAll()">Reset</button>
+<button class="theme" onclick="toggleTheme()">Theme</button>
+</div>
+
+</div>
+
+<script>
+
+/* DATE */
+document.getElementById("date").innerText=
+new Date().toLocaleDateString();
+
+/* TIMER */
+let sec=0;
+setInterval(()=>{
+sec++;
+document.getElementById("timer").innerText=
+String(Math.floor(sec/60)).padStart(2,"0")+":"+String(sec%60).padStart(2,"0");
+},1000);
+
+/* SOUND CONTROL */
+let soundReady=false;
+
+function enableSound(){
+soundReady=true;
+alert("🔊 Sound Enabled");
+}
+
+/* PLAY WIN SOUND */
+function playWinSound(){
+if(!soundReady) return;
+
+let a=document.getElementById("win1");
+let b=document.getElementById("win2");
+let c=document.getElementById("win3");
+
+a.currentTime=0;
+b.currentTime=0;
+c.currentTime=0;
+
+a.play().catch(()=>{});
+setTimeout(()=>b.play().catch(()=>{}),400);
+setTimeout(()=>c.play().catch(()=>{}),800);
+}
+
+/* CREATE INPUTS */
+function create(id){
+let box=document.getElementById(id);
+for(let i=1;i<=8;i++){
+box.innerHTML+=`
+<div class="item">
+<div class="num">${i}</div>
+<input class="input" type="number">
+</div>`;
+}
+}
+
+create("team1");
+create("team2");
+
+/* LOCK SYSTEM */
+function lockInputs(){
+let inputs=document.querySelectorAll(".input");
+
+inputs.forEach((inp,i)=>{
+
+if(i<8){
+if(inp.value!=="") inputs[i+8].disabled=true;
+else inputs[i+8].disabled=false;
+}
+
+else{
+if(inp.value!=="") inputs[i-8].disabled=true;
+else inputs[i-8].disabled=false;
+}
+
+});
+
+}
+
+/* INPUT EVENT */
+document.addEventListener("input",e=>{
+
+if(!e.target.classList.contains("input")) return;
+
+lockInputs();
+
+let inputs=document.querySelectorAll(".input");
+
+let t1=0,t2=0;
+
+inputs.forEach((i,idx)=>{
+let v=Number(i.value)||0;
+if(idx<8) t1+=v;
+else t2+=v;
+});
+
+document.getElementById("t1").innerText=t1;
+document.getElementById("t2").innerText=t2;
+document.getElementById("diff").innerText=t1-t2;
+
+let n1=document.getElementById("t1name").value||"Team 1";
+let n2=document.getElementById("t2name").value||"Team 2";
+
+document.getElementById("n1").innerText=n1;
+document.getElementById("n2").innerText=n2;
+
+/* WINNER */
+if(t1>t2){
+document.getElementById("winner").innerText="🏆 "+n1+" Wins!";
+playWinSound();
+}
+else if(t2>t1){
+document.getElementById("winner").innerText="🏆 "+n2+" Wins!";
+playWinSound();
+}
+else{
+document.getElementById("winner").innerText="🤝 Draw!";
+}
+
+});
+
+/* SAVE */
+function save(){
+let data=[];
+document.querySelectorAll(".input").forEach(i=>data.push(i.value));
+localStorage.setItem("game",JSON.stringify(data));
+alert("Saved");
+}
+
+/* LOAD */
+window.onload=function(){
+let data=JSON.parse(localStorage.getItem("game"));
+if(data){
+document.querySelectorAll(".input").forEach((i,idx)=>{
+i.value=data[idx];
+});
+}
+lockInputs();
+}
+
+/* RESET */
+function resetAll(){
+localStorage.clear();
+document.querySelectorAll(".input").forEach(i=>{
+i.value="";
+i.disabled=false;
+});
+document.getElementById("winner").innerText="";
+sec=0;
+lockInputs();
+}
+
+/* THEME */
+function toggleTheme(){
+document.body.classList.toggle("dark");
+}
+
+</script>
+
+</body>
+</html>
